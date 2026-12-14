@@ -306,16 +306,16 @@
     }
     async function showHome() {
         var token = generation;
-        title('Home');
         var items = allNotes().filter(note => !note.stub);
         var homepage = items.filter(note => note.homepage).sort((a,b) => String(a.id).localeCompare(String(b.id), undefined, {numeric:true}))[0];
+        title(homepage ? homepage.title : 'Home');
         var intro = node('section', null, {class:'memex-home-intro'});
         view.append(intro);
         if (homepage) {
             intro.append(link(homepage.editable ? 'Edit homepage note' : 'Open homepage note', (homepage.editable ? 'edit/' : 'note/') + encodeURIComponent(routeId(homepage))));
             var article = node('article', null, {class:'memex-note-body'});
             intro.prepend(article);
-            var drawHomepage = function (note) { article.replaceChildren(safeHTML(note.pending ? preview(note.content || '') : note.html || preview(note.content || ''))); article.querySelectorAll('input').forEach(input => input.disabled = true); };
+            var drawHomepage = function (note) { view.querySelector('h1').textContent = note.title; document.title = note.title + ' — Memex'; article.replaceChildren(safeHTML(note.pending ? preview(note.content || '') : note.html || preview(note.content || ''))); article.querySelectorAll('input').forEach(input => input.disabled = true); };
             var saved = localNote(homepage.id);
             if (saved) drawHomepage(saved);
             else article.append(node('p', 'Open your homepage note online to download its content.'));
