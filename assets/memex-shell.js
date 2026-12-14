@@ -320,7 +320,12 @@
             if (saved) drawHomepage(saved);
             else article.append(node('p', 'Open your homepage note online to download its content.'));
             // Fetch below, after the overview is visible, without replacing newer navigation.
-        } else intro.append(link('Add a homepage note', 'new?homepage=1&title=Home'));
+        } else {
+            var header = node('div', null, {class:'memex-home-header'});
+            view.querySelector('h1').replaceWith(header);
+            header.append(node('h1', 'Home'), link('Add a homepage note', 'new?homepage=1&title=Home'));
+            intro.remove();
+        }
         view.append(node('h2', 'Top tags'));
         var tags = new Map();
         items.forEach(note => (note.tags || []).forEach(tag => {
