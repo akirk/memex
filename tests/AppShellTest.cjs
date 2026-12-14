@@ -210,7 +210,7 @@ test('Orphans retains the shared navigation and includes notes with outgoing but
     f.records.set('1',{...base,links:[2]});f.records.set('2',{...base,id:'2',postId:2,slug:'target',title:'Target',links:[]});
     await f.page.reload();
     const before=await f.page.locator('.memex-nav a').allTextContents();
-    assert.deepEqual(before,['All notes','Today','Reminders','Search','Graph','Tags','Orphans','Broken links','Import','Export']);
+    assert.deepEqual(before,['Home','All notes','Today','Reminders','Search','Graph','Tags','Orphans','Broken links','Import','Export']);
     await f.page.getByRole('link',{name:'Orphans',exact:true}).click();
     await f.page.getByRole('heading',{name:'Orphan notes',exact:true}).waitFor();
     await f.page.locator('[data-shell-view]').getByRole('link',{name:'Project',exact:true}).waitFor();

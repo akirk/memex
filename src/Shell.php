@@ -57,6 +57,7 @@ class Shell {
 			'version'  => self::version( $post ),
 			'modified' => $post->post_modified_gmt,
 			'created'  => $post->post_date_gmt,
+			'homepage' => (bool) get_post_meta( $post->ID, CPT::META_HOMEPAGE, true ),
 			'daily'    => (string) get_post_meta( $post->ID, CPT::META_DAILY, true ),
 			'tags'     => is_array( $terms ) ? array_values(
                 array_map(

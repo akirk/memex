@@ -17,6 +17,7 @@ class CPT {
 	// Post meta keys.
 	const META_LINKS_TO      = '_memex_links_to';        // Forward links (one row per target post ID).
 	const META_STUB          = '_memex_stub';            // 1 if note was auto-created by a wiki-link.
+	const META_HOMEPAGE      = '_memex_homepage';        // 1 for the optional homepage note.
 	const META_DAILY         = '_memex_daily';           // YYYY-MM-DD if this is a daily note.
 	const META_IMPORT_SOURCE = '_memex_import_source';   // e.g. obsidian, notion, evernote, roam.
 	const META_IMPORT_PATH   = '_memex_import_path';     // Original path inside the import source.

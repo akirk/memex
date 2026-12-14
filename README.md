@@ -38,7 +38,8 @@ Notes are private by default: the note post type is registered as non-public and
 
 | URL                                | What it does                                      |
 | ---------------------------------- | ------------------------------------------------- |
-| `/memex/`                          | All notes                                         |
+| `/memex/`                          | Home: top tags, recent notes and an optional homepage note |
+| `/memex/notes`                     | All notes                                         |
 | `/memex/note/{slug}`               | View a note                                       |
 | `/memex/edit/{slug}`               | Edit the note in Memex                            |
 | `/memex/new`                       | Create a note                                     |

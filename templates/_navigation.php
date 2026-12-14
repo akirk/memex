@@ -3,7 +3,8 @@
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 ?>
 				<nav class="memex-nav" data-sidebar-section="navigation" aria-label="<?php esc_attr_e( 'Memex sections', 'memex' ); ?>">
-					<a data-sidebar-link="notes" href="<?php echo esc_url( home_url( '/memex/' ) ); ?>"><?php esc_html_e( 'All notes', 'memex' ); ?></a>
+					<a data-sidebar-link="home" href="<?php echo esc_url( home_url( '/memex/' ) ); ?>"><?php esc_html_e( 'Home', 'memex' ); ?></a>
+					<a data-sidebar-link="notes" href="<?php echo esc_url( home_url( '/memex/notes' ) ); ?>"><?php esc_html_e( 'All notes', 'memex' ); ?></a>
 					<a data-sidebar-link="daily" href="<?php echo esc_url( home_url( '/memex/daily' ) ); ?>"><?php esc_html_e( 'Today', 'memex' ); ?></a>
 					<a data-sidebar-link="reminders" href="<?php echo esc_url( home_url( '/memex/reminders' ) ); ?>"><?php esc_html_e( 'Reminders', 'memex' ); ?></a>
 					<a data-sidebar-link="search" href="<?php echo esc_url( home_url( '/memex/search' ) ); ?>"><?php esc_html_e( 'Search', 'memex' ); ?></a>
