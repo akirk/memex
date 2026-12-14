@@ -4,7 +4,7 @@
 - Tags: notes, note-taking, backlinks, wiki, wp-app
 - Requires at least: 6.0
 - Requires PHP: 7.4
-- Tested up to: 7.1
+- Tested up to: 7.2
 - Stable tag: 1.0.0
 - License: GPL-2.0-or-later
 - License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -23,6 +23,7 @@ Notes are private by default: the note post type is registered as non-public and
 
 ### Highlights
 
+- **Home.** The default view shows the top ten tags and recently modified notes. Add an optional homepage note for your own starting points; its title becomes the page heading. Uncheck **Use as homepage note** in its editor to unlink it. The `memex/set-homepage` ability selects an existing note with `{"id": 123}` or clears the selection with `{"id": 0}`, preserving the notes.
 - **Wiki-style links.** Type `[[` in the Memex editor to link notes. Matching note titles are suggested inline, and missing targets become stub notes.
 - **Automatic backlinks.** Every note has a backlinks panel showing what links to it. Forward links are tracked too.
 - **Daily notes.** `/memex/daily` opens today's note with a wide capture field below its entries; if no note exists yet, the first capture creates it. Daily notes are automatically tagged `daily`; click the daily badge to browse them. Each daily note shows a monthly calendar linking to other daily notes. Quick-capture stays in the sidebar on every screen and appends a timestamped paragraph. On today’s daily view, the sidebar and daily entry field share one draft.
@@ -38,7 +39,8 @@ Notes are private by default: the note post type is registered as non-public and
 
 | URL                                | What it does                                      |
 | ---------------------------------- | ------------------------------------------------- |
-| `/memex/`                          | All notes                                         |
+| `/memex/`                          | Home: top tags, recent notes and an optional homepage note |
+| `/memex/notes`                     | All notes                                         |
 | `/memex/note/{slug}`               | View a note                                       |
 | `/memex/edit/{slug}`               | Edit the note in Memex                            |
 | `/memex/new`                       | Create a note                                     |

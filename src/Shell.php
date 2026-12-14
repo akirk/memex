@@ -42,7 +42,7 @@ class Shell {
 	}
 
 	public static function version( \WP_Post $post ): string {
-		return hash( 'sha256', wp_json_encode( [ $post->post_title, $post->post_content, (int) $post->post_parent, $post->post_status ] ) );
+		return hash( 'sha256', wp_json_encode( [ $post->post_title, $post->post_content, (int) $post->post_parent, $post->post_status, (bool) get_post_meta( $post->ID, CPT::META_HOMEPAGE, true ) ] ) );
 	}
 
 	public static function note( \WP_Post $post, bool $body = true ): array {
@@ -57,6 +57,7 @@ class Shell {
 			'version'  => self::version( $post ),
 			'modified' => $post->post_modified_gmt,
 			'created'  => $post->post_date_gmt,
+			'homepage' => (bool) get_post_meta( $post->ID, CPT::META_HOMEPAGE, true ),
 			'daily'    => (string) get_post_meta( $post->ID, CPT::META_DAILY, true ),
 			'tags'     => is_array( $terms ) ? array_values(
                 array_map(
@@ -257,6 +258,13 @@ class Shell {
 			}
 			if ( is_wp_error( $saved ) || ! $saved ) {
 				return is_wp_error( $saved ) ? $saved : new \WP_Error( 'storage', 'The note could not be saved.' );
+			}
+			if ( array_key_exists( 'homepage', $input ) ) {
+				if ( ! empty( $input['homepage'] ) ) {
+					update_post_meta( $target, CPT::META_HOMEPAGE, 1 );
+				} else {
+					delete_post_meta( $target, CPT::META_HOMEPAGE );
+				}
 			}
 			delete_post_meta( $target, CPT::META_STUB );
 			clean_post_cache( $target );

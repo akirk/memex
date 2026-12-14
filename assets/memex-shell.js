@@ -118,7 +118,7 @@
             if (!key || !['note', 'edit'].includes(entry.kind)) continue;
             var existing = findNote(key) || {id: String(key), postId: Number(entry.noteId) || 0, slug: '', tags: [], links: [], editable: true, status: 'draft'};
             if (!existing.pending || existing.lastOperation !== entry.id) {
-                var overlay = Object.assign({}, existing, {title: entry.title, content: entry.content, parent: entry.parent || 0, version: entry.baseVersion || existing.version || '', pending: true, lastOperation: entry.id});
+                var overlay = Object.assign({}, existing, {title: entry.title, content: entry.content, parent: entry.parent || 0, homepage: typeof entry.homepage === 'boolean' ? entry.homepage : !!existing.homepage, version: entry.baseVersion || existing.version || '', pending: true, lastOperation: entry.id});
                 notes = notes.filter(note => note.id !== overlay.id); notes.push(noteRecord(overlay));
             }
         }
@@ -304,6 +304,54 @@
         items.forEach(note => { var li = node('li', null, {class: 'memex-note-list-item'}); li.append(link(note.title, 'note/' + encodeURIComponent(routeId(note)))); if (note.pending) li.append(node('small', ' Saved locally')); if (note.excerpt) li.append(excerptNode(note.excerpt)); ul.append(li); });
         view.append(ul); if (!items.length) view.append(node('p', 'No matching notes.'));
     }
+    async function showHome() {
+        var token = generation;
+        var items = allNotes().filter(note => !note.stub);
+        var homepage = items.filter(note => note.homepage).sort((a,b) => String(a.id).localeCompare(String(b.id), undefined, {numeric:true}))[0];
+        title(homepage ? homepage.title : 'Home');
+        var intro = node('section', null, {class:'memex-home-intro'});
+        view.append(intro);
+        if (homepage) {
+            intro.append(link(homepage.editable ? 'Edit homepage note' : 'Open homepage note', (homepage.editable ? 'edit/' : 'note/') + encodeURIComponent(routeId(homepage))));
+            var article = node('article', null, {class:'memex-note-body'});
+            intro.prepend(article);
+            var drawHomepage = function (note) { view.querySelector('h1').textContent = note.title; document.title = note.title + ' — Memex'; article.replaceChildren(safeHTML(note.pending ? preview(note.content || '') : note.html || preview(note.content || ''))); article.querySelectorAll('input').forEach(input => input.disabled = true); };
+            var saved = localNote(homepage.id);
+            if (saved) drawHomepage(saved);
+            else article.append(node('p', 'Open your homepage note online to download its content.'));
+            // Fetch below, after the overview is visible, without replacing newer navigation.
+        } else intro.append(link('Add a homepage note', 'new?homepage=1&title=Home'));
+        view.append(node('h2', 'Top tags'));
+        var tags = new Map();
+        items.forEach(note => (note.tags || []).forEach(tag => {
+            var entry = tags.get(tag.slug) || {name:tag.name, slug:tag.slug, count:0};
+            entry.count++; tags.set(tag.slug, entry);
+        }));
+        var tagList = node('ul', null, {class:'memex-home-tags'});
+        Array.from(tags.values()).sort((a,b) => b.count-a.count || a.name.localeCompare(b.name)).slice(0,10).forEach(tag => {
+            var item = node('li'); item.append(link(tag.name, 'tag/' + encodeURIComponent(tag.slug)), node('span', ' (' + tag.count + ')', {class:'memex-muted'})); tagList.append(item);
+        });
+        view.append(tagList);
+        if (!tags.size) view.append(node('p', 'No tags yet.'));
+        view.append(link('Browse all tags', 'tags'), node('h2', 'Recently modified'));
+        var recent = node('ul', null, {class:'memex-note-list'});
+        items.filter(note => !note.homepage).sort((a,b) => String(b.modified || '').localeCompare(String(a.modified || '')) || String(a.title).localeCompare(String(b.title))).slice(0,10).forEach(note => {
+            var item = node('li', null, {class:'memex-note-list-item'});
+            item.append(link(note.title || '(untitled)', 'note/' + encodeURIComponent(routeId(note))));
+            var date = new Date(String(note.modified || '').replace(' ', 'T') + (/Z$/.test(note.modified || '') ? '' : 'Z'));
+            if (!isNaN(date)) item.append(node('time', date.toLocaleDateString(undefined, {timeZone:config.timezone || 'UTC', year:'numeric', month:'short', day:'numeric'}), {datetime:date.toISOString(), class:'memex-muted'}));
+            if (note.pending) item.append(node('small', 'Saved locally'));
+            if (note.excerpt) item.append(excerptNode(note.excerpt));
+            recent.append(item);
+        });
+        view.append(recent);
+        if (!recent.children.length) view.append(node('p', 'No notes yet. Create a note to get started.'));
+        view.append(link('Browse all notes', 'notes'));
+        if (homepage) {
+            try { var fresh = await fetchNote(homepage.postId || homepage.id); if (token === generation && fresh) drawHomepage(fresh); }
+            catch (error) { if (token === generation && (error.accountMismatch || [401,403,404].includes(error.status))) article.replaceChildren(node('p', 'Homepage note unavailable.')); }
+        }
+    }
     async function showNote(value) {
         var token = generation, note = localNote(value) || findNote(value);
         if (note && localNote(note.id)) { note = localNote(note.id); drawNote(note); }
@@ -373,7 +421,8 @@
         if (token !== generation) return;
         title(note ? 'Edit ' + note.title : daily ? 'Edit '+daily : 'New note');
         if(daily)view.append(node('p','Unsaved daily draft. Save to keep it unpublished, or publish when ready.',{class:'memex-muted'}));
-        var key = note ? note.id : daily ? 'daily-'+daily : 'new';
+        var homepage = !note && new URL(location.href).searchParams.get('homepage') === '1';
+        var key = note ? note.id : daily ? 'daily-'+daily : homepage ? 'homepage' : 'new';
         var sessionKey = 'memex-editor-tab:' + config.scope, tabId;
         try { tabId = sessionStorage.getItem(sessionKey) || uuid(); sessionStorage.setItem(sessionKey,tabId); } catch (_) { tabId = uuid(); }
         var draftPrefix = 'shell-edit:' + key, draftId = draftPrefix + ':' + tabId;
@@ -382,6 +431,14 @@
         if (token !== generation) return;
         var form = node('form', null, {class: 'memex-edit-form', 'data-shell-editor': '', 'data-ai-assistant-important':''});
         var label = node('label', 'Title'), input = node('input', null, {type: 'text', name: 'title', required: ''}); input.value = draft ? draft.title : note ? note.title : new URL(location.href).searchParams.get('title') || daily || ''; label.append(input); form.append(label);
+        var homepageInput;
+        if (homepage || (note && note.homepage)) {
+            var homepageLabel = node('label', null, {class:'memex-homepage-option'});
+            homepageInput = node('input', null, {type:'checkbox', name:'homepage'});
+            homepageInput.checked = draft && typeof draft.homepage === 'boolean' ? draft.homepage : homepage || !!note.homepage;
+            homepageLabel.append(homepageInput, document.createTextNode(' Use as homepage note'));
+            form.append(homepageLabel, node('p', 'Uncheck to remove this note from Home. The note and its contents are kept.', {class:'memex-muted'}));
+        }
         function isDescendant(item){var current=item,seen=new Set();while(current&&current.parent&&!seen.has(current.id)){seen.add(current.id);if(note&&Number(current.parent)===Number(note.postId))return true;current=findNote(current.parent);}return false;}
         var parentLabel = node('label', 'Nested under'), parent = node('select', null, {name: 'parent'}); parent.append(node('option', '— Top level —', {value: '0'}));
         allNotes().filter(item => item.postId && (!note || (item.id !== note.id && !isDescendant(item)))).forEach(item => parent.append(node('option', item.title, {value: String(item.postId)})));
@@ -398,7 +455,7 @@
         var editor, changed = false, saving = false;
         var baseline = draft && draft.baseVersion || note && note.version || '';
         var baselineOperation = draft && draft.baseOperation || note && note.pending && note.lastOperation || undefined;
-        function snapshot() { return {id: draftId, title: input.value, content: editor ? editor.getValue() : textarea.value, parent: Number(parent.value || 0), daily: daily || note && note.daily || '', baseVersion: baseline, baseOperation: baselineOperation, updatedAt: new Date().toISOString()}; }
+        function snapshot() { return {id: draftId, title: input.value, content: editor ? editor.getValue() : textarea.value, parent: Number(parent.value || 0), homepage: homepageInput ? homepageInput.checked : undefined, daily: daily || note && note.daily || '', baseVersion: baseline, baseOperation: baselineOperation, updatedAt: new Date().toISOString()}; }
         function persist() {
             changed = true;
             var value = snapshot();
@@ -425,7 +482,7 @@
             otherDrafts.forEach(function(saved){
                 var details=node('details'), load=node('button','Load this draft',{type:'button'});
                 details.append(node('summary',saved.title || 'Untitled draft'),node('pre',saved.content),load);
-                load.addEventListener('click',function(){input.value=saved.title;parent.value=String(saved.parent||0);baseline=saved.baseVersion||'';if(editor)editor.setValue(saved.content);else textarea.value=saved.content;persist();});recovery.append(details);
+                load.addEventListener('click',function(){input.value=saved.title;parent.value=String(saved.parent||0);if(homepageInput && typeof saved.homepage==='boolean')homepageInput.checked=saved.homepage;baseline=saved.baseVersion||'';if(editor)editor.setValue(saved.content);else textarea.value=saved.content;persist();});recovery.append(details);
             });view.append(recovery);
         }
         var wikiInput = editor && editor.textarea || textarea;
@@ -839,6 +896,7 @@
         chrome();
         var path = decodeURIComponent(location.pathname.slice(new URL(config.scope).pathname.length)).replace(/\/$/, ''), parts = path.split('/'), kind = parts[0], id = parts.slice(1).join('/');
         if (['import','export','reminders'].includes(kind)) { title(kind.charAt(0).toUpperCase() + kind.slice(1)); view.append(node('p', 'This tool needs a connection. Your saved notes and editor remain available offline.')); return; }
+        if (!kind) return showHome();
         if (kind === 'note') return showNote(id);
         if (kind === 'edit') return editNote(id);
         if (kind === 'new') return editNote(undefined,new URL(location.href).searchParams.get('daily')||undefined);

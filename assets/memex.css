@@ -1605,3 +1605,17 @@ body.memex {
 .memex-settings-list .is-dragging { opacity: .65; background: var(--wp-app-color-surface-alt); }
 .memex-settings-actions [role="status"] { align-self: center; font-size: .85rem; }
 .memex-settings-actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+
+.memex-home-intro { margin-bottom: 2rem; }
+.memex-home-tags { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; padding: 0; list-style: none; }
+.memex-note-list-item > time { display: block; font-size: .85em; margin-top: .25rem; }
+
+#wpadminbar li.memex-menu-divider,
+.wp-app-masterbar .memex-menu-divider {
+    border-top: 1px solid rgba(128, 128, 128, .4);
+    margin-top: 6px;
+    padding-top: 6px;
+}
+
+.memex-edit-form .memex-homepage-option { display: flex; align-items: center; gap: .5rem; }
+.memex-edit-form .memex-homepage-option input { width: auto; }

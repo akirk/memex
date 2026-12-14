@@ -5,7 +5,7 @@ namespace Memex;
 /** Per-user sidebar layout, stored with WordPress's site-scoped user options. */
 class Sidebar {
 	const SECTIONS = [ 'quick-capture', 'search', 'navigation', 'folders', 'create', 'sync' ];
-	const LINKS = [ 'notes', 'daily', 'reminders', 'search', 'graph', 'tags', 'orphans', 'broken', 'import', 'export' ];
+	const LINKS = [ 'home', 'notes', 'daily', 'reminders', 'search', 'graph', 'tags', 'orphans', 'broken', 'import', 'export' ];
 
 	public static function normalize( array $input ): array {
 		$result = [];

@@ -6,7 +6,7 @@
         folders:'Folders', create:'New note', sync:'Offline & sync'
     };
     var navigation = {
-        notes:'All notes', daily:'Today', reminders:'Reminders', search:'Search', graph:'Graph',
+        home:'Home', notes:'All notes', daily:'Today', reminders:'Reminders', search:'Search', graph:'Graph',
         tags:'Tags', orphans:'Orphans', broken:'Broken links', import:'Import', export:'Export'
     };
     function normalize(input) {

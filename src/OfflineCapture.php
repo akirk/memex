@@ -160,6 +160,9 @@ class OfflineCapture {
 			if ( is_wp_error( $post_id ) || ! $post_id ) {
 				return new \WP_Error( 'capture_save', __( 'Could not save the capture. Please retry.', 'memex' ) );
 			}
+			if ( ! empty( $input['homepage'] ) && empty( $input['daily'] ) ) {
+				update_post_meta( $post_id, CPT::META_HOMEPAGE, 1 );
+			}
 			$receipt = array( 'id' => $id, 'postId' => $post_id, 'url' => CPT::url( $post_id ), 'version' => Shell::version( get_post( $post_id ) ) );
 			update_option( $key, $receipt, false );
 			return Shell::receipt( $receipt );

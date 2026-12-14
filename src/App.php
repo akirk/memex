@@ -50,7 +50,7 @@ class App extends BaseApp {
 	}
 
 	protected function setup_routes(): void {
-		foreach ( array( '', 'note/{slug}', 'edit/{slug}', 'new', 'search', 'settings', 'daily', 'daily/{date}', 'graph', 'backlinks/{slug}', 'tags', 'tag/{slug}', 'orphans', 'broken', 'quick-capture', 'capture' ) as $path ) {
+		foreach ( array( '', 'notes', 'note/{slug}', 'edit/{slug}', 'new', 'search', 'settings', 'daily', 'daily/{date}', 'graph', 'backlinks/{slug}', 'tags', 'tag/{slug}', 'orphans', 'broken', 'quick-capture', 'capture' ) as $path ) {
 			$this->app->route( $path, 'index.php' );
 		}
 		// Existing server-driven import, export, and reminder workflows remain available.
@@ -58,17 +58,18 @@ class App extends BaseApp {
 	}
 
 	protected function setup_menu(): void {
-		$this->app->add_menu_item( '', __( 'All Notes', 'memex' ), home_url( '/memex/' ) );
+		$this->app->add_menu_item( '', __( 'Home', 'memex' ), home_url( '/memex/' ) );
+		$this->app->add_menu_item( 'notes', __( 'All Notes', 'memex' ), home_url( '/memex/notes' ) );
 		$this->app->add_menu_item( 'daily', __( 'Today', 'memex' ), home_url( '/memex/daily' ) );
 		$this->app->add_menu_item( 'reminders', __( 'Reminders', 'memex' ), home_url( '/memex/reminders' ) );
 		$this->app->add_menu_item( 'search', __( 'Search', 'memex' ), home_url( '/memex/search' ) );
-		$this->app->add_menu_item( 'graph', __( 'Graph', 'memex' ), home_url( '/memex/graph' ) );
+		$this->app->add_menu_item( 'graph', __( 'Graph', 'memex' ), home_url( '/memex/graph' ), [ 'class' => 'memex-menu-divider' ] );
 		$this->app->add_menu_item( 'tags', __( 'Tags', 'memex' ), home_url( '/memex/tags' ) );
 		$this->app->add_menu_item( 'orphans', __( 'Orphans', 'memex' ), home_url( '/memex/orphans' ) );
 		$this->app->add_menu_item( 'broken', __( 'Broken Links', 'memex' ), home_url( '/memex/broken' ) );
-		$this->app->add_menu_item( 'import', __( 'Import', 'memex' ), home_url( '/memex/import' ) );
+		$this->app->add_menu_item( 'import', __( 'Import', 'memex' ), home_url( '/memex/import' ), [ 'class' => 'memex-menu-divider' ] );
 		$this->app->add_menu_item( 'export', __( 'Export', 'memex' ), home_url( '/memex/export' ) );
-		$this->app->add_menu_item( 'settings', __( 'Settings', 'memex' ), home_url( '/memex/settings' ) );
+		$this->app->add_menu_item( 'settings', __( 'Settings', 'memex' ), home_url( '/memex/settings' ), [ 'class' => 'memex-menu-divider' ] );
 	}
 
 	public function register_app() {

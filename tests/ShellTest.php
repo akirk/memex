@@ -47,6 +47,20 @@ class ShellTest extends WP_UnitTestCase {
 		$this->assertSame( $result, OfflineCapture::save( $entry ) );
 		$this->assertSame( Shell::version( get_post( $post->ID ) ), $result['note']['version'] );
 	}
+	public function test_homepage_can_be_unlinked_without_deleting_the_note(): void {
+		$post = $this->note();
+		update_post_meta( $post->ID, CPT::META_HOMEPAGE, 1 );
+		$ordinary_edit = OfflineCapture::save( $this->edit( $post ) );
+		$this->assertIsArray( $ordinary_edit );
+		$this->assertTrue( $ordinary_edit['note']['homepage'] );
+
+		$unlink = OfflineCapture::save( $this->edit( get_post( $post->ID ), [ 'homepage' => false ] ) );
+		$this->assertIsArray( $unlink );
+		$this->assertFalse( $unlink['note']['homepage'] );
+		$this->assertSame( '', get_post_meta( $post->ID, CPT::META_HOMEPAGE, true ) );
+		$this->assertSame( 'Updated', get_post( $post->ID )->post_title );
+		$this->assertSame( 'publish', get_post_status( $post->ID ) );
+	}
 	public function test_stale_baseline_returns_current_server_note_without_overwriting_it(): void {
 		$post  = $this->note();
 		$entry = $this->edit( $post );
@@ -147,8 +161,17 @@ class ShellTest extends WP_UnitTestCase {
 		$post = $this->note();
 		$post->post_content = '<ul><li><input type="checkbox" class="memex-task-checkbox" checked onclick="alert(1)"> Done</li><li><input type="checkbox" class="memex-task-checkbox"> Open</li></ul>';
 		$note = Shell::note( $post );
-		$this->assertStringContainsString( '<input type="checkbox" class="memex-task-checkbox" checked', $note['html'] );
-		$this->assertStringContainsString( '<input type="checkbox" class="memex-task-checkbox"> Open', $note['html'] );
+		$html = new WP_HTML_Tag_Processor( $note['html'] );
+		$this->assertTrue( $html->next_tag( 'INPUT' ) );
+		$this->assertSame( 'checkbox', $html->get_attribute( 'type' ) );
+		$this->assertSame( 'memex-task-checkbox', $html->get_attribute( 'class' ) );
+		$this->assertTrue( $html->get_attribute( 'checked' ) );
+		$this->assertNull( $html->get_attribute( 'onclick' ) );
+		$this->assertTrue( $html->next_tag( 'INPUT' ) );
+		$this->assertSame( 'checkbox', $html->get_attribute( 'type' ) );
+		$this->assertSame( 'memex-task-checkbox', $html->get_attribute( 'class' ) );
+		$this->assertNull( $html->get_attribute( 'checked' ) );
+		$this->assertFalse( $html->next_tag( 'INPUT' ) );
 		$this->assertStringNotContainsString( 'onclick', $note['html'] );
 		$this->assertSame( "- [x] Done\n- [ ] Open", $note['content'] );
 	}
