@@ -392,8 +392,8 @@ class AI {
 				'post_status'    => CPT::readable_statuses(),
 				'posts_per_page' => -1,
 				'fields'         => 'ids',
-				'meta_key'       => CPT::META_HOMEPAGE,
-				'meta_value'     => '1',
+				'meta_key'       => CPT::META_HOMEPAGE, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Homepage changes must find all previous selections; this lookup only runs when changing the homepage.
+				'meta_value'     => '1', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- Match only selected homepage notes so they can be cleared.
 			) );
 			foreach ( $current as $note_id ) {
 				if ( ! current_user_can( 'edit_post', $note_id ) ) {
