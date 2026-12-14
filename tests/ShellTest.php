@@ -147,8 +147,17 @@ class ShellTest extends WP_UnitTestCase {
 		$post = $this->note();
 		$post->post_content = '<ul><li><input type="checkbox" class="memex-task-checkbox" checked onclick="alert(1)"> Done</li><li><input type="checkbox" class="memex-task-checkbox"> Open</li></ul>';
 		$note = Shell::note( $post );
-		$this->assertStringContainsString( '<input type="checkbox" class="memex-task-checkbox" checked', $note['html'] );
-		$this->assertStringContainsString( '<input type="checkbox" class="memex-task-checkbox"> Open', $note['html'] );
+		$html = new WP_HTML_Tag_Processor( $note['html'] );
+		$this->assertTrue( $html->next_tag( 'INPUT' ) );
+		$this->assertSame( 'checkbox', $html->get_attribute( 'type' ) );
+		$this->assertSame( 'memex-task-checkbox', $html->get_attribute( 'class' ) );
+		$this->assertTrue( $html->get_attribute( 'checked' ) );
+		$this->assertNull( $html->get_attribute( 'onclick' ) );
+		$this->assertTrue( $html->next_tag( 'INPUT' ) );
+		$this->assertSame( 'checkbox', $html->get_attribute( 'type' ) );
+		$this->assertSame( 'memex-task-checkbox', $html->get_attribute( 'class' ) );
+		$this->assertNull( $html->get_attribute( 'checked' ) );
+		$this->assertFalse( $html->next_tag( 'INPUT' ) );
 		$this->assertStringNotContainsString( 'onclick', $note['html'] );
 		$this->assertSame( "- [x] Done\n- [ ] Open", $note['content'] );
 	}
