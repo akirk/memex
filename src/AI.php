@@ -95,6 +95,37 @@ class AI {
 		);
 
 		self::register_ability(
+			'set-homepage',
+			array(
+				'label'               => __( 'Set Memex Homepage', 'memex' ),
+				'description'         => __( 'Selects an existing note as the homepage, replacing the previous selection. Use id=0 to unset it. Note titles and content are preserved.', 'memex' ),
+				'input_schema'        => array(
+					'type'                 => 'object',
+					'required'             => array( 'id' ),
+					'properties'           => array(
+						'id' => array( 'type' => 'integer', 'minimum' => 0, 'description' => __( 'Existing note ID, or 0 to clear the homepage note.', 'memex' ) ),
+					),
+					'additionalProperties' => false,
+				),
+				'output_schema'       => array(
+					'type'       => 'object',
+					'properties' => array(
+						'homepage_id' => array( 'type' => 'integer' ),
+						'home_url'    => array( 'type' => 'string' ),
+					),
+				),
+				'execute_callback'    => array( __CLASS__, 'ability_set_homepage' ),
+				'permission_callback' => array( __CLASS__, 'can_edit' ),
+				'meta'                => self::meta(
+					__( 'Set the homepage using an existing note ID. id=0 removes the selection without deleting any notes.', 'memex' ),
+					false,
+					false,
+					true
+				),
+			)
+		);
+
+		self::register_ability(
 			'capture',
 			array(
 				'label'               => __( 'Capture to Memex', 'memex' ),
@@ -150,7 +181,7 @@ class AI {
 	}
 
 	public static function register_ability_domains( array $domains ): array {
-		$domains[ self::CATEGORY ] = 'Memex notes and reminders. Note content is editable Markdown-like text; use Markdown links, headings, lists, and emphasis when saving full notes. [[Title]] creates wiki links. save-note replaces content; capture appends plain quick text to today. Use view_url when presenting notes.';
+		$domains[ self::CATEGORY ] = 'Memex notes and reminders. Note content is editable Markdown-like text; use Markdown links, headings, lists, and emphasis when saving full notes. [[Title]] creates wiki links. save-note replaces content; capture appends plain quick text to today. set-homepage selects an existing note by id; id=0 clears the homepage without deleting notes. Use view_url when presenting notes.';
 		return $domains;
 	}
 
@@ -331,6 +362,56 @@ class AI {
 		$payload = self::note_payload( get_post( $id ), true );
 		$payload['updated'] = true;
 		return $payload;
+	}
+
+	public static function ability_set_homepage( $input = array() ) {
+		global $wpdb;
+		if ( ! self::can_edit() ) {
+			return new \WP_Error( 'memex_forbidden', __( 'You are not allowed to change the homepage.', 'memex' ) );
+		}
+		if ( ! is_array( $input ) || ! isset( $input['id'] ) || ! is_int( $input['id'] ) || $input['id'] < 0 ) {
+			return new \WP_Error( 'memex_invalid_homepage', __( 'Provide an existing note ID, or 0 to clear the homepage.', 'memex' ) );
+		}
+		$id = $input['id'];
+		$lock = 'memex-capture-' . md5( $wpdb->prefix . DB_NAME );
+		if ( ! WriteLock::acquire( $lock ) ) {
+			return new \WP_Error( 'memex_busy', __( 'Another note save is running. Please retry.', 'memex' ) );
+		}
+		try {
+			if ( $id ) {
+				$post = get_post( $id );
+				if ( ! $post || CPT::POST_TYPE !== $post->post_type || ! in_array( $post->post_status, CPT::readable_statuses(), true ) || get_post_meta( $id, CPT::META_STUB, true ) ) {
+					return new \WP_Error( 'memex_note_not_found', __( 'Memex note not found.', 'memex' ) );
+				}
+				if ( ! current_user_can( 'edit_post', $id ) ) {
+					return new \WP_Error( 'memex_forbidden', __( 'You are not allowed to edit this note.', 'memex' ) );
+				}
+			}
+			$current = get_posts( array(
+				'post_type'      => CPT::POST_TYPE,
+				'post_status'    => CPT::readable_statuses(),
+				'posts_per_page' => -1,
+				'fields'         => 'ids',
+				'meta_key'       => CPT::META_HOMEPAGE,
+				'meta_value'     => '1',
+			) );
+			foreach ( $current as $note_id ) {
+				if ( ! current_user_can( 'edit_post', $note_id ) ) {
+					return new \WP_Error( 'memex_forbidden', __( 'You are not allowed to change the current homepage note.', 'memex' ) );
+				}
+			}
+			if ( $id && ! get_post_meta( $id, CPT::META_HOMEPAGE, true ) && ! update_post_meta( $id, CPT::META_HOMEPAGE, 1 ) ) {
+				return new \WP_Error( 'memex_homepage_save', __( 'Could not set the homepage note.', 'memex' ) );
+			}
+			foreach ( $current as $note_id ) {
+				if ( (int) $note_id !== $id && ! delete_post_meta( $note_id, CPT::META_HOMEPAGE ) ) {
+					return new \WP_Error( 'memex_homepage_save', __( 'Could not remove the previous homepage selection. Please retry.', 'memex' ) );
+				}
+			}
+			return array( 'homepage_id' => $id, 'home_url' => home_url( '/memex/' ) );
+		} finally {
+			WriteLock::release( $lock );
+		}
 	}
 
 	public static function ability_capture( $input = array() ) {
@@ -542,6 +623,7 @@ class AI {
 			'view_url'    => CPT::url( $post ),
 			'edit_url'    => home_url( '/memex/edit/' . rawurlencode( $post->post_name ?: (string) $post->ID ) ),
 			'daily_date'  => (string) get_post_meta( $post->ID, CPT::META_DAILY, true ),
+			'homepage'    => (bool) get_post_meta( $post->ID, CPT::META_HOMEPAGE, true ),
 			'is_stub'     => (bool) get_post_meta( $post->ID, CPT::META_STUB, true ),
 			'tags'        => array_values( $tags ),
 			'modified'    => get_post_modified_time( DATE_ATOM, false, $post ),
@@ -766,6 +848,7 @@ class AI {
 			'edit_url'   => array( 'type' => 'string', 'description' => __( 'URL to edit the note in Memex.', 'memex' ) ),
 			'daily_date' => array( 'type' => 'string' ),
 			'is_stub'    => array( 'type' => 'boolean' ),
+			'homepage'   => array( 'type' => 'boolean' ),
 			'tags'       => array( 'type' => 'array', 'items' => array( 'type' => 'string' ) ),
 			'modified'   => array( 'type' => 'string' ),
 			'reminders'  => array( 'type' => 'array', 'items' => self::reminder_output_schema() ),
