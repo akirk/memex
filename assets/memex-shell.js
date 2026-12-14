@@ -118,7 +118,7 @@
             if (!key || !['note', 'edit'].includes(entry.kind)) continue;
             var existing = findNote(key) || {id: String(key), postId: Number(entry.noteId) || 0, slug: '', tags: [], links: [], editable: true, status: 'draft'};
             if (!existing.pending || existing.lastOperation !== entry.id) {
-                var overlay = Object.assign({}, existing, {title: entry.title, content: entry.content, parent: entry.parent || 0, homepage: !!entry.homepage || !!existing.homepage, version: entry.baseVersion || existing.version || '', pending: true, lastOperation: entry.id});
+                var overlay = Object.assign({}, existing, {title: entry.title, content: entry.content, parent: entry.parent || 0, homepage: typeof entry.homepage === 'boolean' ? entry.homepage : !!existing.homepage, version: entry.baseVersion || existing.version || '', pending: true, lastOperation: entry.id});
                 notes = notes.filter(note => note.id !== overlay.id); notes.push(noteRecord(overlay));
             }
         }
@@ -431,6 +431,14 @@
         if (token !== generation) return;
         var form = node('form', null, {class: 'memex-edit-form', 'data-shell-editor': '', 'data-ai-assistant-important':''});
         var label = node('label', 'Title'), input = node('input', null, {type: 'text', name: 'title', required: ''}); input.value = draft ? draft.title : note ? note.title : new URL(location.href).searchParams.get('title') || daily || ''; label.append(input); form.append(label);
+        var homepageInput;
+        if (homepage || (note && note.homepage)) {
+            var homepageLabel = node('label', null, {class:'memex-homepage-option'});
+            homepageInput = node('input', null, {type:'checkbox', name:'homepage'});
+            homepageInput.checked = draft && typeof draft.homepage === 'boolean' ? draft.homepage : homepage || !!note.homepage;
+            homepageLabel.append(homepageInput, document.createTextNode(' Use as homepage note'));
+            form.append(homepageLabel, node('p', 'Uncheck to remove this note from Home. The note and its contents are kept.', {class:'memex-muted'}));
+        }
         function isDescendant(item){var current=item,seen=new Set();while(current&&current.parent&&!seen.has(current.id)){seen.add(current.id);if(note&&Number(current.parent)===Number(note.postId))return true;current=findNote(current.parent);}return false;}
         var parentLabel = node('label', 'Nested under'), parent = node('select', null, {name: 'parent'}); parent.append(node('option', '— Top level —', {value: '0'}));
         allNotes().filter(item => item.postId && (!note || (item.id !== note.id && !isDescendant(item)))).forEach(item => parent.append(node('option', item.title, {value: String(item.postId)})));
@@ -447,7 +455,7 @@
         var editor, changed = false, saving = false;
         var baseline = draft && draft.baseVersion || note && note.version || '';
         var baselineOperation = draft && draft.baseOperation || note && note.pending && note.lastOperation || undefined;
-        function snapshot() { return {id: draftId, title: input.value, content: editor ? editor.getValue() : textarea.value, parent: Number(parent.value || 0), homepage: homepage || !!(note && note.homepage), daily: daily || note && note.daily || '', baseVersion: baseline, baseOperation: baselineOperation, updatedAt: new Date().toISOString()}; }
+        function snapshot() { return {id: draftId, title: input.value, content: editor ? editor.getValue() : textarea.value, parent: Number(parent.value || 0), homepage: homepageInput ? homepageInput.checked : undefined, daily: daily || note && note.daily || '', baseVersion: baseline, baseOperation: baselineOperation, updatedAt: new Date().toISOString()}; }
         function persist() {
             changed = true;
             var value = snapshot();
@@ -474,7 +482,7 @@
             otherDrafts.forEach(function(saved){
                 var details=node('details'), load=node('button','Load this draft',{type:'button'});
                 details.append(node('summary',saved.title || 'Untitled draft'),node('pre',saved.content),load);
-                load.addEventListener('click',function(){input.value=saved.title;parent.value=String(saved.parent||0);baseline=saved.baseVersion||'';if(editor)editor.setValue(saved.content);else textarea.value=saved.content;persist();});recovery.append(details);
+                load.addEventListener('click',function(){input.value=saved.title;parent.value=String(saved.parent||0);if(homepageInput && typeof saved.homepage==='boolean')homepageInput.checked=saved.homepage;baseline=saved.baseVersion||'';if(editor)editor.setValue(saved.content);else textarea.value=saved.content;persist();});recovery.append(details);
             });view.append(recovery);
         }
         var wikiInput = editor && editor.textarea || textarea;

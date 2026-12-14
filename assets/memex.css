@@ -1616,3 +1616,6 @@ body.memex {
     margin-top: 6px;
     padding-top: 6px;
 }
+
+.memex-edit-form .memex-homepage-option { display: flex; align-items: center; gap: .5rem; }
+.memex-edit-form .memex-homepage-option input { width: auto; }
