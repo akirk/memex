@@ -60,6 +60,13 @@ class App extends BaseApp {
 				'icon_background' => 'linear-gradient(135deg, #4f46e5, #9333ea)',
 				'callback' => array( $this, 'recent_notes_widget' ),
 			);
+			if ( current_user_can( 'edit_posts' ) ) {
+				$widgets['memex-recent']['actions']['new-note'] = array(
+					'label' => __( 'New note', 'memex' ),
+					'icon'  => 'dashicons-plus-alt2',
+					'url'   => home_url( '/memex/new' ),
+				);
+			}
 		}
 		return $widgets;
 	}
@@ -85,7 +92,10 @@ class App extends BaseApp {
 				);
 			}
 		}
-		return array( 'items' => $items );
+		return array(
+			'items' => $items,
+			'empty' => __( 'No notes yet.', 'memex' ),
+		);
 	}
 
 	protected function get_url_path(): string {
