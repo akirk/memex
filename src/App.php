@@ -29,6 +29,43 @@ class App extends BaseApp {
 				'taxonomies'                   => array( CPT::TAXONOMY ),
 			)
 		);
+		add_filter( 'my_apps_widgets', array( $this, 'register_launcher_widgets' ) );
+	}
+
+	public function register_launcher_widgets( array $widgets ): array {
+		if ( current_user_can( 'read' ) ) {
+			$widgets['memex-recent'] = array(
+				'app'      => 'memex',
+				'name'     => __( 'Recent notes', 'memex' ),
+				'layout'   => 'list',
+				'callback' => array( $this, 'recent_notes_widget' ),
+			);
+		}
+		return $widgets;
+	}
+
+	public function recent_notes_widget(): array {
+		$notes = get_posts(
+			array(
+				'post_type'      => CPT::POST_TYPE,
+				'post_status'    => CPT::readable_statuses(),
+				'posts_per_page' => 3,
+				'orderby'        => 'modified',
+				'order'          => 'DESC',
+				'has_password'   => false,
+				'author'         => get_current_user_id(),
+			)
+		);
+		$items = array();
+		foreach ( $notes as $note ) {
+			if ( current_user_can( 'read_post', $note->ID ) ) {
+				$items[] = array(
+					'title' => get_the_title( $note ),
+					'url'   => CPT::url( $note ),
+				);
+			}
+		}
+		return array( 'items' => $items );
 	}
 
 	protected function get_url_path(): string {
