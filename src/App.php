@@ -29,6 +29,73 @@ class App extends BaseApp {
 				'taxonomies'                   => array( CPT::TAXONOMY ),
 			)
 		);
+		add_filter( 'my_apps_upcoming_memex', array( $this, 'upcoming_reminders' ) );
+		add_filter( 'my_apps_widgets', array( $this, 'register_launcher_widgets' ) );
+	}
+
+	public function upcoming_reminders( array $events ): array {
+		if ( ! current_user_can( 'read' ) ) {
+			return $events;
+		}
+		foreach ( Reminder::for_current_user()['upcoming'] as $reminder ) {
+			$due = get_post_meta( $reminder->ID, Reminder::META_DUE_AT, true );
+			if ( ! $due || post_password_required( $reminder ) ) {
+				continue;
+			}
+			$events[] = array(
+				'when'  => strtotime( $due . ' UTC' ),
+				'title' => $reminder->post_title,
+				'url'   => home_url( '/memex/reminders' ),
+			);
+		}
+		return $events;
+	}
+
+	public function register_launcher_widgets( array $widgets ): array {
+		if ( current_user_can( 'read' ) ) {
+			$widgets['memex-recent'] = array(
+				'app'      => 'memex',
+				'name'     => __( 'Recent notes', 'memex' ),
+				'layout'   => 'list',
+				'icon_background' => 'linear-gradient(135deg, #4f46e5, #9333ea)',
+				'callback' => array( $this, 'recent_notes_widget' ),
+			);
+			if ( current_user_can( 'edit_posts' ) ) {
+				$widgets['memex-recent']['actions']['new-note'] = array(
+					'label' => __( 'New note', 'memex' ),
+					'icon'  => 'dashicons-plus-alt2',
+					'url'   => home_url( '/memex/new' ),
+				);
+			}
+		}
+		return $widgets;
+	}
+
+	public function recent_notes_widget(): array {
+		$notes = get_posts(
+			array(
+				'post_type'      => CPT::POST_TYPE,
+				'post_status'    => CPT::readable_statuses(),
+				'posts_per_page' => 3,
+				'orderby'        => 'modified',
+				'order'          => 'DESC',
+				'has_password'   => false,
+				'author'         => get_current_user_id(),
+			)
+		);
+		$items = array();
+		foreach ( $notes as $note ) {
+			if ( current_user_can( 'read_post', $note->ID ) ) {
+				$items[] = array(
+					'title' => get_the_title( $note ),
+					'url'   => CPT::url( $note ),
+				);
+			}
+		}
+		return array(
+			'items' => $items,
+			'empty' => __( 'No notes yet.', 'memex' ),
+		);
 	}
 
 	protected function get_url_path(): string {
